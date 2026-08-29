@@ -7,6 +7,17 @@ local CONSUMPTION_MULT = 1000
 local SLINGSHOT_PRIORITY = 1000000
 local HAMBAT_PRIORITY = 10000
 
+local LIGHT_ITEMS = {
+   "torch",
+   "lighter",
+   "tarlamp",
+   "minerhat",
+   "lantern",
+   "bottlelantern",
+   "molehat",
+   "gears_hat_goggles",
+}
+
 exports.USAGE_MULT = USAGE_MULT
 exports.DAMAGE_MULT = DAMAGE_MULT
 exports.ARMOR_MULT = ARMOR_MULT
@@ -101,16 +112,7 @@ end
 
 ---@param item ds.entity
 function exports.lightValue(item)
-   for i, v in ipairs({
-      "torch",
-      "lighter",
-      "tarlamp",
-      "minerhat",
-      "lantern",
-      "bottlelantern",
-      "molehat",
-      "gears_hat_goggles",
-   }) do
+   for i, v in ipairs(LIGHT_ITEMS) do
       if item.prefab == v then
          return 1 / i
       end
