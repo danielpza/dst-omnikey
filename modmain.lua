@@ -163,7 +163,7 @@ if CONFIG_BIND_KEYS then
 end
 
 ---@param root ds.widget
-function build_action_buttons(root)
+local function build_action_buttons(root)
    for index, action in ipairs(EQUIP_KEYS) do
       root:AddChild(
          OmnikeyWidgets.InventoryButton(
