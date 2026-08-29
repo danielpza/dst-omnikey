@@ -1,0 +1,22 @@
+[tools]
+git-cliff = "2.13.1"
+lefthook = "2.1.1"
+stylua = "2.5.2"
+
+[hooks]
+postinstall = "lefthook install"
+
+[tasks]
+format = "stylua ."
+link = """
+ln -s "$(pwd)" "$HOME/.local/share/Steam/steamapps/common/Don't Starve Together/mods"
+"""
+[tasks.dist]
+run = '''
+#!/usr/bin/env bash
+mkdir -p dist
+rm -rf dist/* dist/.*
+cp -r banner.png *.lua scripts/ dist/
+'''
+sources = ["modinfo.lua", "modmain.lua", "scripts/**/*"]
+outputs = "dist"
