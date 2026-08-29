@@ -100,22 +100,22 @@ local function get_all_items_in_player_inventory()
    ---@type ds.entity[]
    local items = {}
    for _, item in pairs(GLOBAL.ThePlayer.replica.inventory:GetItems()) do
-      items[#items] = item
+      items[#items + 1] = item
    end
 
    for _, item in pairs(GLOBAL.ThePlayer.replica.inventory:GetEquips()) do
-      items[#items] = item
+      items[#items + 1] = item
    end
 
    local activeitem = GLOBAL.ThePlayer.replica.inventory:GetActiveItem()
    if activeitem then
-      items[#items] = activeitem
+      items[#items + 1] = activeitem
    end
 
    local backpack = GLOBAL.ThePlayer.replica.inventory:GetOverflowContainer()
    if backpack and backpack.inst.replica.container then
       for _, item in pairs(backpack.inst.replica.container:GetItems()) do
-         items[#items] = item
+         items[#items + 1] = item
       end
    end
 
