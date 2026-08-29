@@ -96,7 +96,7 @@ local function with_mastersim_prefab(fn)
 end
 
 ---@return ds.entity[]
-local function get_all_item_in_player_inventory()
+local function get_all_items_in_player_inventory()
    ---@type ds.entity[]
    local items = {}
    for _, item in pairs(GLOBAL.ThePlayer.replica.inventory:GetItems()) do
@@ -131,7 +131,7 @@ end
 
 ---@param comparator fun(item: ds.entity): number|nil
 local function equip_unquip_item(comparator)
-   local all_inventory_items = get_all_item_in_player_inventory()
+   local all_inventory_items = get_all_items_in_player_inventory()
 
    local best_item = get_best_item(all_inventory_items, comparator)
 
