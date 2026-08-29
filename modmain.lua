@@ -43,6 +43,12 @@ local EQUIP_KEYS = {
    },
 }
 
+local SLOT_FALLBACK = {
+   [GLOBAL.EQUIPSLOTS.HANDS] = values.caneValue,
+   [GLOBAL.EQUIPSLOTS.HEAD] = values.clothValue(EQUIPSLOTS.HEAD),
+   [GLOBAL.EQUIPSLOTS.BODY] = values.clothValue(EQUIPSLOTS.BODY),
+}
+
 ---@generic T
 ---@param prefab string
 ---@param fn fun(item: ds.entity): T
@@ -106,29 +112,31 @@ end
 ---@param comparator fun(item: ds.entity): number|nil
 local function EquipUnequipItem(comparator)
    local item = GetBestItemInInventory(useMastersimPrefab(comparator))
+
    if item == nil or not item.replica.equippable then
       return
    end
-   if item.replica.equippable:IsEquipped() then
-      local equipslot = item.replica.equippable:EquipSlot()
-      if equipslot == GLOBAL.EQUIPSLOTS.HANDS then
-         local cane = GetBestItemInInventory(useMastersimPrefab(values.caneValue))
-         if cane then
-            GLOBAL.ThePlayer.replica.inventory:UseItemFromInvTile(cane)
-         else
-            GLOBAL.ThePlayer.replica.inventory:UseItemFromInvTile(item)
-         end
-      else
-         local clothEquip = GetBestItemInInventory(useMastersimPrefab(values.clothValue(equipslot)))
-         if clothEquip then
-            GLOBAL.ThePlayer.replica.inventory:UseItemFromInvTile(clothEquip)
-         else
-            GLOBAL.ThePlayer.replica.inventory:UseItemFromInvTile(item)
-         end
-      end
-   else
+
+   if not item.replica.equippable:IsEquipped() then
       GLOBAL.ThePlayer.replica.inventory:UseItemFromInvTile(item)
+      return
    end
+
+   local equipslot = item.replica.equippable:EquipSlot()
+
+   local fallback_cmp = SLOT_FALLBACK[equipslot]
+   if fallback_cmp == nil then
+      GLOBAL.ThePlayer.replica.inventory:UseItemFromInvTile(item)
+      return
+   end
+
+   local fallback = GetBestItemInInventory(useMastersimPrefab(fallback_cmp))
+   if fallback == nil then
+      GLOBAL.ThePlayer.replica.inventory:UseItemFromInvTile(item)
+      return
+   end
+
+   GLOBAL.ThePlayer.replica.inventory:UseItemFromInvTile(fallback)
 end
 
 ---@param self ds.widgets.inventorybar
