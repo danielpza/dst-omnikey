@@ -5,12 +5,14 @@ local DAMAGE_MULT = 100
 local ARMOR_MULT = 100000
 local CONSUMPTION_MULT = 1000
 local SLINGSHOT_PRIORITY = 1000000
+local HAMBAT_PRIORITY = 10000
 
 exports.USAGE_MULT = USAGE_MULT
 exports.DAMAGE_MULT = DAMAGE_MULT
 exports.ARMOR_MULT = ARMOR_MULT
 exports.CONSUMPTION_MULT = CONSUMPTION_MULT
 exports.SLINGSHOT_PRIORITY = SLINGSHOT_PRIORITY
+exports.HAMBAT_PRIORITY = HAMBAT_PRIORITY
 
 local function valueByUsage(item)
    return item.components.finiteuses ~= nil
@@ -123,11 +125,6 @@ function exports.caneValue(item)
          and item.components.equippable.walkspeedmult > 1
          and item.components.equippable.walkspeedmult
       or 0
-end
-
----@param item ds.entity
-function exports.weaponValuePrioritizeHambat(item)
-   return item.prefab == "hambat" and 10000 or exports.weaponValue(item)
 end
 
 return exports

@@ -22,8 +22,9 @@ local EQUIP_KEYS = {
          if GLOBAL.ThePlayer:HasTag("slingshot_sharpshooter") and item:HasTag("slingshot") then
             return values.SLINGSHOT_PRIORITY
          end
-         if CONFIG_USE_HAMBAT then
-            return values.weaponValuePrioritizeHambat(item)
+
+         if CONFIG_USE_HAMBAT and item.prefab == "hambat" then
+            return values.HAMBAT_PRIORITY
          end
 
          return values.weaponValue(item)
