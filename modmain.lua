@@ -23,9 +23,7 @@ local EQUIP_KEYS = {
             return values.SLINGSHOT_PRIORITY
          end
 
-         if CONFIG_USE_HAMBAT and item.prefab == "hambat" then
-            return values.HAMBAT_PRIORITY
-         end
+         if CONFIG_USE_HAMBAT and item.prefab == "hambat" then return values.HAMBAT_PRIORITY end
 
          return values.weapon(item)
       end,
@@ -90,9 +88,7 @@ end
 ---@param fn fun(item: ds.entity): number
 local function with_mastersim_prefab(fn)
    ---@param item ds.entity
-   return function(item)
-      return simulate_mastersim_prefab(item.prefab, fn)
-   end
+   return function(item) return simulate_mastersim_prefab(item.prefab, fn) end
 end
 
 ---@return ds.entity[]
@@ -108,9 +104,7 @@ local function get_all_items_in_player_inventory()
    end
 
    local activeitem = GLOBAL.ThePlayer.replica.inventory:GetActiveItem()
-   if activeitem then
-      items[#items + 1] = activeitem
-   end
+   if activeitem then items[#items + 1] = activeitem end
 
    local backpack = GLOBAL.ThePlayer.replica.inventory:GetOverflowContainer()
    if backpack and backpack.inst.replica.container then
@@ -125,9 +119,7 @@ end
 ---@param items ds.entity[]
 ---@param cmp fun(item: ds.entity): number | nil
 ---@return (nil | ds.entity)
-local function get_best_item(items, cmp)
-   return max_by(items, with_mastersim_prefab(cmp), 0)
-end
+local function get_best_item(items, cmp) return max_by(items, with_mastersim_prefab(cmp), 0) end
 
 ---@param comparator fun(item: ds.entity): number|nil
 local function equip_unquip_item(comparator)
@@ -135,9 +127,7 @@ local function equip_unquip_item(comparator)
 
    local best_item = get_best_item(all_inventory_items, comparator)
 
-   if best_item == nil or not best_item.replica.equippable then
-      return
-   end
+   if best_item == nil or not best_item.replica.equippable then return end
 
    if not best_item.replica.equippable:IsEquipped() then
       GLOBAL.ThePlayer.replica.inventory:UseItemFromInvTile(best_item)
@@ -166,36 +156,35 @@ if CONFIG_BIND_KEYS then
    for _, action in ipairs(EQUIP_KEYS) do
       GLOBAL.TheInput:AddKeyUpHandler(action.key, function()
          -- abort if player is typing/on another screen
-         if GLOBAL.ThePlayer == nil or GLOBAL.TheFrontEnd:GetActiveScreen() ~= GLOBAL.ThePlayer.HUD then
-            return
-         end
+         if GLOBAL.ThePlayer == nil or GLOBAL.TheFrontEnd:GetActiveScreen() ~= GLOBAL.ThePlayer.HUD then return end
          equip_unquip_item(action.comparator)
       end)
    end
 end
 
----@param self ds.widgets.inventorybar
-AddClassPostConstruct("widgets/inventorybar", function(self)
-   if not CONFIG_SHOW_EQUIP then
-      return
-   end
-
-   local inventorybar = self
-
-   local root = Widget("omnikkey_root")
-
+---@param root ds.widget
+function build_action_buttons(root)
    for index, action in ipairs(EQUIP_KEYS) do
       root:AddChild(
          OmnikeyWidgets.InventoryButton(
             action.image or DEFAULT_IMAGE,
             CONFIG_SHOW_KEYBINDING and string.upper(string.char(action.key)) or nil,
-            function()
-               equip_unquip_item(action.comparator)
-            end,
+            function() equip_unquip_item(action.comparator) end,
             index - 1
          )
       )
    end
+end
+
+---@param self ds.widgets.inventorybar
+AddClassPostConstruct("widgets/inventorybar", function(self)
+   if not CONFIG_SHOW_EQUIP then return end
+
+   local inventorybar = self
+
+   local root = Widget("omnikkey_root")
+
+   build_action_buttons(root)
 
    local X_OFFSET = -750
    local Y_OFFSET = 160
