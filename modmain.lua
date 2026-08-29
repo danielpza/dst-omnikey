@@ -27,31 +27,31 @@ local EQUIP_KEYS = {
             return values.HAMBAT_PRIORITY
          end
 
-         return values.weaponValue(item)
+         return values.weapon(item)
       end,
       image = "spear",
    },
    {
       key = GetModConfigData("HELMET"),
-      comparator = values.armorValue(GLOBAL.EQUIPSLOTS.HEAD),
+      comparator = values.slot_armor(GLOBAL.EQUIPSLOTS.HEAD),
       image = "footballhat",
    },
    {
       key = GetModConfigData("ARMOR"),
-      comparator = values.armorValue(GLOBAL.EQUIPSLOTS.BODY),
+      comparator = values.slot_armor(GLOBAL.EQUIPSLOTS.BODY),
       image = "armorwood",
    },
    {
       key = GetModConfigData("LIGHT"),
-      comparator = values.lightValue,
+      comparator = values.light,
       image = "torch",
    },
 }
 
 local SLOT_FALLBACK = {
-   [GLOBAL.EQUIPSLOTS.HANDS] = values.caneValue,
-   [GLOBAL.EQUIPSLOTS.HEAD] = values.clothValue(EQUIPSLOTS.HEAD),
-   [GLOBAL.EQUIPSLOTS.BODY] = values.clothValue(EQUIPSLOTS.BODY),
+   [GLOBAL.EQUIPSLOTS.HANDS] = values.cane,
+   [GLOBAL.EQUIPSLOTS.HEAD] = values.slot_cloth(EQUIPSLOTS.HEAD),
+   [GLOBAL.EQUIPSLOTS.BODY] = values.slot_cloth(EQUIPSLOTS.BODY),
 }
 
 ---@generic T
