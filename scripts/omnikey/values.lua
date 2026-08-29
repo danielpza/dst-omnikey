@@ -4,11 +4,13 @@ local USAGE_MULT = 10
 local DAMAGE_MULT = 100
 local ARMOR_MULT = 100000
 local CONSUMPTION_MULT = 1000
+local SLINGSHOT_PRIORITY = 1000000
 
 exports.USAGE_MULT = USAGE_MULT
 exports.DAMAGE_MULT = DAMAGE_MULT
 exports.ARMOR_MULT = ARMOR_MULT
 exports.CONSUMPTION_MULT = CONSUMPTION_MULT
+exports.SLINGSHOT_PRIORITY = SLINGSHOT_PRIORITY
 
 local function valueByUsage(item)
    return item.components.finiteuses ~= nil
