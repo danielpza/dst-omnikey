@@ -53,7 +53,7 @@ local SLOT_FALLBACK = {
 ---@param prefab string
 ---@param fn fun(item: ds.entity): T
 ---@return T
-local function WithMastersimPrefab(prefab, fn)
+local function simulate_mastersim_prefab(prefab, fn)
    local isMasterSim = GLOBAL.TheWorld.ismastersim
    GLOBAL.TheWorld.ismastersim = true
    local entity = GLOBAL.SpawnPrefab(prefab)
@@ -63,8 +63,16 @@ local function WithMastersimPrefab(prefab, fn)
    return result
 end
 
+---@param fn fun(item: ds.entity): number
+local function with_mastersim_prefab(fn)
+   ---@param item ds.entity
+   return function(item)
+      return simulate_mastersim_prefab(item.prefab, fn)
+   end
+end
+
 ---@param fn fun(item: ds.entity)
-local function ForEachItemInInventory(fn)
+local function for_each_item_in_player_inventory(fn)
    for _, item in pairs(GLOBAL.ThePlayer.replica.inventory:GetItems()) do
       fn(item)
    end
@@ -88,10 +96,10 @@ end
 
 ---@param comp fun(item: ds.entity): number | nil
 ---@return (nil | ds.entity)
-local function GetBestItemInInventory(comp)
+local function get_best_item_in_inventory(comp)
    local bestValue = 0
    local bestItem = nil
-   ForEachItemInInventory(function(item)
+   for_each_item_in_player_inventory(function(item)
       local currentValue = comp(item)
       if currentValue ~= nil and currentValue > bestValue then
          bestValue = currentValue
@@ -101,17 +109,9 @@ local function GetBestItemInInventory(comp)
    return bestItem
 end
 
----@param fn fun(item: ds.entity): number
-local function useMastersimPrefab(fn)
-   ---@param item ds.entity
-   return function(item)
-      return WithMastersimPrefab(item.prefab, fn)
-   end
-end
-
 ---@param comparator fun(item: ds.entity): number|nil
-local function EquipUnequipItem(comparator)
-   local item = GetBestItemInInventory(useMastersimPrefab(comparator))
+local function equip_unquip_item(comparator)
+   local item = get_best_item_in_inventory(with_mastersim_prefab(comparator))
 
    if item == nil or not item.replica.equippable then
       return
@@ -130,7 +130,7 @@ local function EquipUnequipItem(comparator)
       return
    end
 
-   local fallback = GetBestItemInInventory(useMastersimPrefab(fallback_cmp))
+   local fallback = get_best_item_in_inventory(with_mastersim_prefab(fallback_cmp))
    if fallback == nil then
       GLOBAL.ThePlayer.replica.inventory:UseItemFromInvTile(item)
       return
@@ -147,7 +147,7 @@ AddClassPostConstruct("widgets/inventorybar", function(self)
 
    for index, action in ipairs(EQUIP_KEYS) do
       local function doit()
-         EquipUnequipItem(action.comparator)
+         equip_unquip_item(action.comparator)
       end
 
       if CONFIG_BIND_KEYS then
