@@ -27,4 +27,4 @@ Took inspiration and code from a lot of excelent mods, too many to remember or l
 - [Item Info](https://steamcommunity.com/sharedfiles/filedetails/?id=836583293)
 - [Fast Equipment](https://steamcommunity.com/sharedfiles/filedetails/?id=1180681495)
 
-Used this awesome language server for lua https://github.com/sumneko/lua-language-server
+Used this awesome language server for lua: [LuaLS](https://github.com/LuaLS/lua-language-server)
