@@ -15,45 +15,67 @@ local CONFIG_SHOW_KEYBINDING = GetModConfigData("SHOW_KEYBINDING")
 local CONFIG_USE_HAMBAT = GetModConfigData("USE_HAMBAT")
 local CONFIG_SHOW_EQUIP = GetModConfigData("SHOW_EQUIP")
 
-local weaponComparator = CONFIG_USE_HAMBAT and values.weaponValuePrioritizeHambat or values.weaponValue
-
 local EQUIP_KEYS = {
    {
       key = GetModConfigData("WEAPON"),
       comparator = function(item)
-         return GLOBAL.ThePlayer:HasTag("slingshot_sharpshooter") and item:HasTag("slingshot") and 1000000
-            or weaponComparator(item)
+         if GLOBAL.ThePlayer:HasTag("slingshot_sharpshooter") and item:HasTag("slingshot") then
+            return values.SLINGSHOT_PRIORITY
+         end
+
+         if CONFIG_USE_HAMBAT and item.prefab == "hambat" then return values.HAMBAT_PRIORITY end
+
+         return values.weapon(item)
       end,
       image = "spear",
    },
    {
       key = GetModConfigData("HELMET"),
-      comparator = values.armorValue(GLOBAL.EQUIPSLOTS.HEAD),
+      comparator = values.slot_armor(GLOBAL.EQUIPSLOTS.HEAD),
       image = "footballhat",
    },
    {
       key = GetModConfigData("ARMOR"),
-      comparator = values.armorValue(GLOBAL.EQUIPSLOTS.BODY),
+      comparator = values.slot_armor(GLOBAL.EQUIPSLOTS.BODY),
       image = "armorwood",
    },
    {
       key = GetModConfigData("LIGHT"),
-      comparator = values.lightValue,
+      comparator = values.light,
       image = "torch",
    },
 }
 
 local SLOT_FALLBACK = {
-   [GLOBAL.EQUIPSLOTS.HANDS] = values.caneValue,
-   [GLOBAL.EQUIPSLOTS.HEAD] = values.clothValue(EQUIPSLOTS.HEAD),
-   [GLOBAL.EQUIPSLOTS.BODY] = values.clothValue(EQUIPSLOTS.BODY),
+   [GLOBAL.EQUIPSLOTS.HANDS] = values.cane,
+   [GLOBAL.EQUIPSLOTS.HEAD] = values.slot_cloth(GLOBAL.EQUIPSLOTS.HEAD),
+   [GLOBAL.EQUIPSLOTS.BODY] = values.slot_cloth(GLOBAL.EQUIPSLOTS.BODY),
 }
+
+---@generic T
+---@param arr T[]
+---@param get_item_value fun(item: T): number | nil
+---@param initial_value number
+local function max_by(arr, get_item_value, initial_value)
+   local best_value = initial_value
+   local best_item = nil
+
+   for _, item in ipairs(arr) do
+      local currentValue = get_item_value(item)
+      if currentValue ~= nil and currentValue > best_value then
+         best_value = currentValue
+         best_item = item
+      end
+   end
+
+   return best_item
+end
 
 ---@generic T
 ---@param prefab string
 ---@param fn fun(item: ds.entity): T
 ---@return T
-local function WithMastersimPrefab(prefab, fn)
+local function simulate_mastersim_prefab(prefab, fn)
    local isMasterSim = GLOBAL.TheWorld.ismastersim
    GLOBAL.TheWorld.ismastersim = true
    local entity = GLOBAL.SpawnPrefab(prefab)
@@ -63,131 +85,127 @@ local function WithMastersimPrefab(prefab, fn)
    return result
 end
 
----@param fn fun(item: ds.entity)
-local function ForEachItemInInventory(fn)
+---@param fn fun(item: ds.entity): number
+local function with_mastersim_prefab(fn)
+   ---@param item ds.entity
+   return function(item) return simulate_mastersim_prefab(item.prefab, fn) end
+end
+
+---@return ds.entity[]
+local function get_all_items_in_player_inventory()
+   ---@type ds.entity[]
+   local items = {}
    for _, item in pairs(GLOBAL.ThePlayer.replica.inventory:GetItems()) do
-      fn(item)
+      items[#items + 1] = item
    end
 
    for _, item in pairs(GLOBAL.ThePlayer.replica.inventory:GetEquips()) do
-      fn(item)
+      items[#items + 1] = item
    end
 
    local activeitem = GLOBAL.ThePlayer.replica.inventory:GetActiveItem()
-   if activeitem then
-      fn(activeitem)
-   end
+   if activeitem then items[#items + 1] = activeitem end
 
    local backpack = GLOBAL.ThePlayer.replica.inventory:GetOverflowContainer()
    if backpack and backpack.inst.replica.container then
       for _, item in pairs(backpack.inst.replica.container:GetItems()) do
-         fn(item)
+         items[#items + 1] = item
       end
    end
+
+   return items
 end
 
----@param comp fun(item: ds.entity): number | nil
+---@param items ds.entity[]
+---@param cmp fun(item: ds.entity): number | nil
 ---@return (nil | ds.entity)
-local function GetBestItemInInventory(comp)
-   local bestValue = 0
-   local bestItem = nil
-   ForEachItemInInventory(function(item)
-      local currentValue = comp(item)
-      if currentValue ~= nil and currentValue > bestValue then
-         bestValue = currentValue
-         bestItem = item
-      end
-   end)
-   return bestItem
-end
-
----@param fn fun(item: ds.entity): number
-local function useMastersimPrefab(fn)
-   ---@param item ds.entity
-   return function(item)
-      return WithMastersimPrefab(item.prefab, fn)
-   end
-end
+local function get_best_item(items, cmp) return max_by(items, with_mastersim_prefab(cmp), 0) end
 
 ---@param comparator fun(item: ds.entity): number|nil
-local function EquipUnequipItem(comparator)
-   local item = GetBestItemInInventory(useMastersimPrefab(comparator))
+local function equip_unquip_item(comparator)
+   local all_inventory_items = get_all_items_in_player_inventory()
 
-   if item == nil or not item.replica.equippable then
+   local best_item = get_best_item(all_inventory_items, comparator)
+
+   if best_item == nil or not best_item.replica.equippable then return end
+
+   if not best_item.replica.equippable:IsEquipped() then
+      GLOBAL.ThePlayer.replica.inventory:UseItemFromInvTile(best_item)
       return
    end
 
-   if not item.replica.equippable:IsEquipped() then
-      GLOBAL.ThePlayer.replica.inventory:UseItemFromInvTile(item)
-      return
-   end
-
-   local equipslot = item.replica.equippable:EquipSlot()
+   local equipslot = best_item.replica.equippable:EquipSlot()
 
    local fallback_cmp = SLOT_FALLBACK[equipslot]
    if fallback_cmp == nil then
-      GLOBAL.ThePlayer.replica.inventory:UseItemFromInvTile(item)
+      GLOBAL.ThePlayer.replica.inventory:UseItemFromInvTile(best_item)
       return
    end
 
-   local fallback = GetBestItemInInventory(useMastersimPrefab(fallback_cmp))
+   local fallback = get_best_item(all_inventory_items, fallback_cmp)
    if fallback == nil then
-      GLOBAL.ThePlayer.replica.inventory:UseItemFromInvTile(item)
+      GLOBAL.ThePlayer.replica.inventory:UseItemFromInvTile(best_item)
       return
    end
 
    GLOBAL.ThePlayer.replica.inventory:UseItemFromInvTile(fallback)
 end
 
+-- register keybindings
+if CONFIG_BIND_KEYS then
+   for _, action in ipairs(EQUIP_KEYS) do
+      GLOBAL.TheInput:AddKeyUpHandler(action.key, function()
+         -- abort if player is typing/on another screen
+         if GLOBAL.ThePlayer == nil or GLOBAL.TheFrontEnd:GetActiveScreen() ~= GLOBAL.ThePlayer.HUD then return end
+         equip_unquip_item(action.comparator)
+      end)
+   end
+end
+
+---@param root ds.widget
+function build_action_buttons(root)
+   for index, action in ipairs(EQUIP_KEYS) do
+      root:AddChild(
+         OmnikeyWidgets.InventoryButton(
+            action.image or DEFAULT_IMAGE,
+            CONFIG_SHOW_KEYBINDING and string.upper(string.char(action.key)) or nil,
+            function() equip_unquip_item(action.comparator) end,
+            index - 1
+         )
+      )
+   end
+end
+
 ---@param self ds.widgets.inventorybar
 AddClassPostConstruct("widgets/inventorybar", function(self)
+   if not CONFIG_SHOW_EQUIP then return end
+
    local inventorybar = self
 
    local root = Widget("omnikkey_root")
 
-   for index, action in ipairs(EQUIP_KEYS) do
-      local function doit()
-         EquipUnequipItem(action.comparator)
-      end
+   build_action_buttons(root)
 
-      if CONFIG_BIND_KEYS then
-         GLOBAL.TheInput:AddKeyUpHandler(action.key, doit)
-      end
+   local X_OFFSET = -750
+   local Y_OFFSET = 160
+   local INTEGRATED_BACKPACK_OFFSET = 74
 
-      if CONFIG_SHOW_EQUIP then
-         root:AddChild(
-            OmnikeyWidgets.InventoryButton(
-               action.image or DEFAULT_IMAGE,
-               CONFIG_SHOW_KEYBINDING and string.upper(string.char(action.key)) or nil,
-               doit,
-               index - 1
-            )
-         )
-      end
-   end
+   root:SetPosition(X_OFFSET, Y_OFFSET, 0)
+   root:MoveToBack()
+   inventorybar:AddChild(root)
 
-   if CONFIG_SHOW_EQUIP then
-      local X_OFFSET = -750
-      local Y_OFFSET = 160
-      local INTEGRATED_BACKPACK_OFFSET = 74
+   local Refresh = inventorybar.Refresh
+   inventorybar.Refresh = function(self)
+      -- monkey patch the Refresh function to update the position when a backpack is added in integrated mode
+      Refresh(self)
 
-      root:SetPosition(X_OFFSET, Y_OFFSET, 0)
-      root:MoveToBack()
-      inventorybar:AddChild(root)
+      -- code taken directly from dst scripts
+      local inventory = self.owner.replica.inventory
+      local overflow = inventory and inventory:GetOverflowContainer()
+      overflow = (overflow ~= nil and overflow:IsOpenedBy(self.owner)) and overflow or nil
+      local do_integrated_backpack = overflow ~= nil and self.integrated_backpack
+      ---
 
-      local Refresh = inventorybar.Refresh
-      inventorybar.Refresh = function(self)
-         -- monkey patch the Refresh function to update the position when a backpack is added in integrated mode
-         Refresh(self)
-
-         -- code taken directly from dst scripts
-         local inventory = self.owner.replica.inventory
-         local overflow = inventory and inventory:GetOverflowContainer()
-         overflow = (overflow ~= nil and overflow:IsOpenedBy(self.owner)) and overflow or nil
-         local do_integrated_backpack = overflow ~= nil and self.integrated_backpack
-         ---
-
-         root:SetPosition(X_OFFSET, Y_OFFSET + (do_integrated_backpack and INTEGRATED_BACKPACK_OFFSET or 0), 0)
-      end
+      root:SetPosition(X_OFFSET, Y_OFFSET + (do_integrated_backpack and INTEGRATED_BACKPACK_OFFSET or 0), 0)
    end
 end)

@@ -1,131 +1,125 @@
-local exports = {}
+local values = {}
 
-local USAGE_MULT = 10
-local DAMAGE_MULT = 100
-local ARMOR_MULT = 100000
-local CONSUMPTION_MULT = 1000
+local LIGHT_ITEMS = {
+   "torch",
+   "lighter",
+   "tarlamp",
+   "minerhat",
+   "lantern",
+   "bottlelantern",
+   "molehat",
+   "gears_hat_goggles",
+}
 
-exports.USAGE_MULT = USAGE_MULT
-exports.DAMAGE_MULT = DAMAGE_MULT
-exports.ARMOR_MULT = ARMOR_MULT
-exports.CONSUMPTION_MULT = CONSUMPTION_MULT
+values.USAGE_MULT = 10
+values.DAMAGE_MULT = 100
+values.ARMOR_MULT = 100000
+values.CONSUMPTION_MULT = 1000
+values.SLINGSHOT_PRIORITY = 1000000
+values.HAMBAT_PRIORITY = 10000
+values.NO_FINITEUSES_VALUE = 100
 
-local function valueByUsage(item)
-   return item.components.finiteuses ~= nil
-         and item.components.finiteuses.total * USAGE_MULT - item.components.finiteuses.current
-      or 0
-end
-
-local function valueByDapperness(item)
-   if not item.components.equippable then
-      return 0
+---@generic T
+---@param arr T[]
+---@param value T
+local function index_of(arr, value)
+   for i, v in ipairs(arr) do
+      if value == v then return i end
    end
-   return item.components.equippable.dapperness or 0
+   return -1
 end
 
-local function valueByInsulation(item)
-   if not item.components.insulator then
-      return 0
-   end
-   return item.components.insulator.insulation or 0
-end
-
-local function canBeEquipped(item, slot)
+local function can_be_equipped(item, slot)
    return item.components.equippable and item.components.equippable.equipslot == slot
 end
 
-local function valueByDamage(item)
-   return item.components.weapon and item.components.weapon.damage * DAMAGE_MULT + valueByUsage(item) or 0
+local function value_usage(item)
+   if item.components.finiteuses == nil then return 0 end
+   return item.components.finiteuses.total * values.USAGE_MULT - item.components.finiteuses.current
 end
 
-local function valueByConsumption(item, action)
-   return item.components.finiteuses ~= nil and 1 / item.components.finiteuses.consumption[action] or 100
+local function value_dapperness(item)
+   if not item.components.equippable then return 0 end
+   return item.components.equippable.dapperness or 0
 end
 
-local function valueByArmor(item)
-   return item.components.armor and item.components.armor.absorb_percent * ARMOR_MULT - item.components.armor.condition
-      or 0
+local function value_insulation(item)
+   if not item.components.insulator or not item.components.insulator.insulation then return 0 end
+   return item.components.insulator.insulation
 end
 
-local function valueByToolAction(item, action)
-   return item.components.tool
-         and item.components.tool.actions[action]
-         and valueByConsumption(item, action) * CONSUMPTION_MULT + valueByUsage(item)
-      or 0
+local function value_damage(item)
+   if not item.components.weapon then return 0 end
+   return item.components.weapon.damage * values.DAMAGE_MULT + value_usage(item)
+end
+
+local function action_value_consumption(item, action)
+   if item.components.finiteuses == nil then return values.NO_FINITEUSES_VALUE end
+   return 1 / item.components.finiteuses.consumption[action]
+end
+
+local function value_armor(item)
+   if not item.components.armor then return 0 end
+   return item.components.armor.absorb_percent * values.ARMOR_MULT - item.components.armor.condition
+end
+
+local function action_value_tool(item, action)
+   if not item.components.tool or not item.components.tool.actions[action] then return 0 end
+   return action_value_consumption(item, action) * values.CONSUMPTION_MULT + value_usage(item)
 end
 
 ---@param item ds.entity
 ---@param slot ds.equipslot
-local function valueByClothEquipSlot(item, slot)
-   return canBeEquipped(item, slot) and valueByInsulation(item) + valueByDapperness(item) / 10 or 0
+local function slot_value_cloth(item, slot)
+   if not can_be_equipped(item, slot) then return 0 end
+   return value_insulation(item) + value_dapperness(item) / 10
 end
 
 ---@param item ds.entity
 ---@param slot ds.equipslot
-local function valueByArmorEquipSlot(item, slot)
-   return canBeEquipped(item, slot) and valueByArmor(item) + valueByClothEquipSlot(item, slot) or 0
+local function slot_value_armor(item, slot)
+   if not can_be_equipped(item, slot) then return 0 end
+   return value_armor(item) + slot_value_cloth(item, slot)
 end
 
 ---@param action ds.action
-function exports.toolValue(action)
+function values.tool(action)
    ---@param item ds.entity
-   return function(item)
-      return valueByToolAction(item, action)
-   end
+   return function(item) return action_value_tool(item, action) end
 end
 
 ---@param item ds.entity
-function exports.weaponValue(item)
-   return valueByDamage(item)
+function values.weapon(item) return value_damage(item) end
+
+---@param slot ds.equipslot
+function values.slot_cloth(slot)
+   ---@param item ds.entity
+   return function(item) return slot_value_cloth(item, slot) end
 end
 
 ---@param slot ds.equipslot
-function exports.clothValue(slot)
+function values.slot_armor(slot)
    ---@param item ds.entity
-   return function(item)
-      return valueByClothEquipSlot(item, slot)
-   end
-end
-
----@param slot ds.equipslot
-function exports.armorValue(slot)
-   ---@param item ds.entity
-   return function(item)
-      return valueByArmorEquipSlot(item, slot)
-   end
+   return function(item) return slot_value_armor(item, slot) end
 end
 
 ---@param item ds.entity
-function exports.lightValue(item)
-   for i, v in ipairs({
-      "torch",
-      "lighter",
-      "tarlamp",
-      "minerhat",
-      "lantern",
-      "bottlelantern",
-      "molehat",
-      "gears_hat_goggles",
-   }) do
-      if item.prefab == v then
-         return 1 / i
-      end
+function values.light(item)
+   local i = index_of(LIGHT_ITEMS, item.prefab)
+   if i == -1 then return 0 end
+   return 1 / i
+end
+
+---@param item ds.entity
+function values.cane(item)
+   if
+      not item.components.equippable
+      or not item.components.equippable.walkspeedmult
+      or item.components.equippable.walkspeedmult <= 1
+   then
+      return 0
    end
-   return 0
+   return item.components.equippable.walkspeedmult
 end
 
----@param item ds.entity
-function exports.caneValue(item)
-   return item.components.equippable
-         and item.components.equippable.walkspeedmult
-         and item.components.equippable.walkspeedmult > 1
-         and item.components.equippable.walkspeedmult
-      or 0
-end
-
----@param item ds.entity
-function exports.weaponValuePrioritizeHambat(item)
-   return item.prefab == "hambat" and 10000 or exports.weaponValue(item)
-end
-
-return exports
+return values
