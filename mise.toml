@@ -3,20 +3,36 @@ git-cliff = "2.13.1"
 lefthook = "2.1.1"
 stylua = "2.5.2"
 
+[vars]
+dst_steam_path = "$HOME/.local/share/Steam/steamapps/common/Don't Starve Together"
+dst_steam_mod_location = "{{vars.dst_steam_path}}/mods/dst-omnikey"
+
 [hooks]
 postinstall = "lefthook install"
 
 [tasks]
 format = "stylua ."
 link = """
-ln -s "$(pwd)" "$HOME/.local/share/Steam/steamapps/common/Don't Starve Together/mods"
+ln -s "$(pwd)" "{{vars.dst_steam_path}}/mods"
 """
+
 [tasks.dist]
 run = '''
 #!/usr/bin/env bash
+set -e
 mkdir -p dist
 rm -rf dist/* dist/.*
 cp -r banner.png *.lua scripts/ dist/
 '''
 sources = ["modinfo.lua", "modmain.lua", "scripts/**/*"]
 outputs = "dist"
+
+
+[tasks.dev]
+run = '''
+mkdir -p "{{vars.dst_steam_mod_location}}"
+# rm -rf "{{vars.dst_steam_mod_location}}"/* "{{vars.dst_steam_mod_location}}"/.*
+cp -r banner.png *.lua scripts/ "{{vars.dst_steam_mod_location}}"/
+'''
+sources = ["modinfo.lua", "modmain.lua", "scripts/**/*"]
+outputs = "{{vars.dst_steam_mod_location}}"
