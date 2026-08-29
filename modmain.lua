@@ -144,55 +144,60 @@ local function equip_unquip_item(comparator)
    GLOBAL.ThePlayer.replica.inventory:UseItemFromInvTile(fallback)
 end
 
+if CONFIG_BIND_KEYS then
+   for _, action in ipairs(EQUIP_KEYS) do
+      GLOBAL.TheInput:AddKeyUpHandler(action.key, function()
+         if not GLOBAL.ThePlayer then
+            return
+         end
+         equip_unquip_item(action.comparator)
+      end)
+   end
+end
+
 ---@param self ds.widgets.inventorybar
 AddClassPostConstruct("widgets/inventorybar", function(self)
+   if not CONFIG_SHOW_EQUIP then
+      return
+   end
+
    local inventorybar = self
 
    local root = Widget("omnikkey_root")
 
    for index, action in ipairs(EQUIP_KEYS) do
-      local function doit()
-         equip_unquip_item(action.comparator)
-      end
-
-      if CONFIG_BIND_KEYS then
-         GLOBAL.TheInput:AddKeyUpHandler(action.key, doit)
-      end
-
-      if CONFIG_SHOW_EQUIP then
-         root:AddChild(
-            OmnikeyWidgets.InventoryButton(
-               action.image or DEFAULT_IMAGE,
-               CONFIG_SHOW_KEYBINDING and string.upper(string.char(action.key)) or nil,
-               doit,
-               index - 1
-            )
+      root:AddChild(
+         OmnikeyWidgets.InventoryButton(
+            action.image or DEFAULT_IMAGE,
+            CONFIG_SHOW_KEYBINDING and string.upper(string.char(action.key)) or nil,
+            function()
+               equip_unquip_item(action.comparator)
+            end,
+            index - 1
          )
-      end
+      )
    end
 
-   if CONFIG_SHOW_EQUIP then
-      local X_OFFSET = -750
-      local Y_OFFSET = 160
-      local INTEGRATED_BACKPACK_OFFSET = 74
+   local X_OFFSET = -750
+   local Y_OFFSET = 160
+   local INTEGRATED_BACKPACK_OFFSET = 74
 
-      root:SetPosition(X_OFFSET, Y_OFFSET, 0)
-      root:MoveToBack()
-      inventorybar:AddChild(root)
+   root:SetPosition(X_OFFSET, Y_OFFSET, 0)
+   root:MoveToBack()
+   inventorybar:AddChild(root)
 
-      local Refresh = inventorybar.Refresh
-      inventorybar.Refresh = function(self)
-         -- monkey patch the Refresh function to update the position when a backpack is added in integrated mode
-         Refresh(self)
+   local Refresh = inventorybar.Refresh
+   inventorybar.Refresh = function(self)
+      -- monkey patch the Refresh function to update the position when a backpack is added in integrated mode
+      Refresh(self)
 
-         -- code taken directly from dst scripts
-         local inventory = self.owner.replica.inventory
-         local overflow = inventory and inventory:GetOverflowContainer()
-         overflow = (overflow ~= nil and overflow:IsOpenedBy(self.owner)) and overflow or nil
-         local do_integrated_backpack = overflow ~= nil and self.integrated_backpack
-         ---
+      -- code taken directly from dst scripts
+      local inventory = self.owner.replica.inventory
+      local overflow = inventory and inventory:GetOverflowContainer()
+      overflow = (overflow ~= nil and overflow:IsOpenedBy(self.owner)) and overflow or nil
+      local do_integrated_backpack = overflow ~= nil and self.integrated_backpack
+      ---
 
-         root:SetPosition(X_OFFSET, Y_OFFSET + (do_integrated_backpack and INTEGRATED_BACKPACK_OFFSET or 0), 0)
-      end
+      root:SetPosition(X_OFFSET, Y_OFFSET + (do_integrated_backpack and INTEGRATED_BACKPACK_OFFSET or 0), 0)
    end
 end)
