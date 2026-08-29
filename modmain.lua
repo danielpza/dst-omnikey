@@ -161,10 +161,12 @@ local function equip_unquip_item(comparator)
    GLOBAL.ThePlayer.replica.inventory:UseItemFromInvTile(fallback)
 end
 
+-- register keybindings
 if CONFIG_BIND_KEYS then
    for _, action in ipairs(EQUIP_KEYS) do
       GLOBAL.TheInput:AddKeyUpHandler(action.key, function()
-         if not GLOBAL.ThePlayer then
+         -- abort if player is typing/on another screen
+         if GLOBAL.ThePlayer == nil or GLOBAL.TheFrontEnd:GetActiveScreen() ~= GLOBAL.ThePlayer.HUD then
             return
          end
          equip_unquip_item(action.comparator)
