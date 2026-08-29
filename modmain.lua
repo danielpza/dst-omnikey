@@ -50,8 +50,8 @@ local EQUIP_KEYS = {
 
 local SLOT_FALLBACK = {
    [GLOBAL.EQUIPSLOTS.HANDS] = values.cane,
-   [GLOBAL.EQUIPSLOTS.HEAD] = values.slot_cloth(EQUIPSLOTS.HEAD),
-   [GLOBAL.EQUIPSLOTS.BODY] = values.slot_cloth(EQUIPSLOTS.BODY),
+   [GLOBAL.EQUIPSLOTS.HEAD] = values.slot_cloth(GLOBAL.EQUIPSLOTS.HEAD),
+   [GLOBAL.EQUIPSLOTS.BODY] = values.slot_cloth(GLOBAL.EQUIPSLOTS.BODY),
 }
 
 ---@generic T
