@@ -55,6 +55,25 @@ local SLOT_FALLBACK = {
 }
 
 ---@generic T
+---@param arr T[]
+---@param get_item_value fun(item: T): number | nil
+---@param initial_value number
+local function max_by(arr, get_item_value, initial_value)
+   local best_value = initial_value
+   local best_item = nil
+
+   for _, item in ipairs(arr) do
+      local currentValue = get_item_value(item)
+      if currentValue ~= nil and currentValue > best_value then
+         best_value = currentValue
+         best_item = item
+      end
+   end
+
+   return best_item
+end
+
+---@generic T
 ---@param prefab string
 ---@param fn fun(item: ds.entity): T
 ---@return T
@@ -76,68 +95,66 @@ local function with_mastersim_prefab(fn)
    end
 end
 
----@param fn fun(item: ds.entity)
-local function for_each_item_in_player_inventory(fn)
+---@return ds.entity[]
+local function get_all_item_in_player_inventory()
+   ---@type ds.entity[]
+   local items = {}
    for _, item in pairs(GLOBAL.ThePlayer.replica.inventory:GetItems()) do
-      fn(item)
+      items[#items] = item
    end
 
    for _, item in pairs(GLOBAL.ThePlayer.replica.inventory:GetEquips()) do
-      fn(item)
+      items[#items] = item
    end
 
    local activeitem = GLOBAL.ThePlayer.replica.inventory:GetActiveItem()
    if activeitem then
-      fn(activeitem)
+      items[#items] = activeitem
    end
 
    local backpack = GLOBAL.ThePlayer.replica.inventory:GetOverflowContainer()
    if backpack and backpack.inst.replica.container then
       for _, item in pairs(backpack.inst.replica.container:GetItems()) do
-         fn(item)
+         items[#items] = item
       end
    end
+
+   return items
 end
 
----@param comp fun(item: ds.entity): number | nil
+---@param items ds.entity[]
+---@param cmp fun(item: ds.entity): number | nil
 ---@return (nil | ds.entity)
-local function get_best_item_in_inventory(comp)
-   local bestValue = 0
-   local bestItem = nil
-   for_each_item_in_player_inventory(function(item)
-      local currentValue = comp(item)
-      if currentValue ~= nil and currentValue > bestValue then
-         bestValue = currentValue
-         bestItem = item
-      end
-   end)
-   return bestItem
+local function get_best_item(items, cmp)
+   return max_by(items, with_mastersim_prefab(cmp), 0)
 end
 
 ---@param comparator fun(item: ds.entity): number|nil
 local function equip_unquip_item(comparator)
-   local item = get_best_item_in_inventory(with_mastersim_prefab(comparator))
+   local all_inventory_items = get_all_item_in_player_inventory()
 
-   if item == nil or not item.replica.equippable then
+   local best_item = get_best_item(all_inventory_items, comparator)
+
+   if best_item == nil or not best_item.replica.equippable then
       return
    end
 
-   if not item.replica.equippable:IsEquipped() then
-      GLOBAL.ThePlayer.replica.inventory:UseItemFromInvTile(item)
+   if not best_item.replica.equippable:IsEquipped() then
+      GLOBAL.ThePlayer.replica.inventory:UseItemFromInvTile(best_item)
       return
    end
 
-   local equipslot = item.replica.equippable:EquipSlot()
+   local equipslot = best_item.replica.equippable:EquipSlot()
 
    local fallback_cmp = SLOT_FALLBACK[equipslot]
    if fallback_cmp == nil then
-      GLOBAL.ThePlayer.replica.inventory:UseItemFromInvTile(item)
+      GLOBAL.ThePlayer.replica.inventory:UseItemFromInvTile(best_item)
       return
    end
 
-   local fallback = get_best_item_in_inventory(with_mastersim_prefab(fallback_cmp))
+   local fallback = get_best_item(all_inventory_items, fallback_cmp)
    if fallback == nil then
-      GLOBAL.ThePlayer.replica.inventory:UseItemFromInvTile(item)
+      GLOBAL.ThePlayer.replica.inventory:UseItemFromInvTile(best_item)
       return
    end
 
