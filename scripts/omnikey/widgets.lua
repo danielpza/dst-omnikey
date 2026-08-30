@@ -29,7 +29,7 @@ local ROW_HEIGHT = (W + OmnikeyWidgets.HEIGHT) / 2 + SEP
 OmnikeyWidgets.ROW_HEIGHT = ROW_HEIGHT
 
 ---@param image string
----@param text string
+---@param text string | nil
 ---@param onclick fun()
 ---@param offset integer
 function OmnikeyWidgets.InventoryButton(image, text, onclick, offset)

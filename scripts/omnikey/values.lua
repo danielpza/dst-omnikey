@@ -68,49 +68,49 @@ local function action_value_tool(item, action)
    return action_value_consumption(item, action) * values.CONSUMPTION_MULT + value_usage(item)
 end
 
----@param item ds.entity
+---@param item ds.entityscript
 ---@param slot ds.equipslot
 local function slot_value_cloth(item, slot)
    if not can_be_equipped(item, slot) then return 0 end
    return value_insulation(item) + value_dapperness(item) / 10
 end
 
----@param item ds.entity
+---@param item ds.entityscript
 ---@param slot ds.equipslot
 local function slot_value_armor(item, slot)
    if not can_be_equipped(item, slot) then return 0 end
    return value_armor(item) + slot_value_cloth(item, slot)
 end
 
----@param action ds.action
+---@param action ds.actions.action
 function values.tool(action)
-   ---@param item ds.entity
+   ---@param item ds.entityscript
    return function(item) return action_value_tool(item, action) end
 end
 
----@param item ds.entity
+---@param item ds.entityscript
 function values.weapon(item) return value_damage(item) end
 
 ---@param slot ds.equipslot
 function values.slot_cloth(slot)
-   ---@param item ds.entity
+   ---@param item ds.entityscript
    return function(item) return slot_value_cloth(item, slot) end
 end
 
 ---@param slot ds.equipslot
 function values.slot_armor(slot)
-   ---@param item ds.entity
+   ---@param item ds.entityscript
    return function(item) return slot_value_armor(item, slot) end
 end
 
----@param item ds.entity
+---@param item ds.entityscript
 function values.light(item)
    local i = index_of(LIGHT_ITEMS, item.prefab)
    if i == -1 then return 0 end
    return 1 / i
 end
 
----@param item ds.entity
+---@param item ds.entityscript
 function values.cane(item)
    if
       not item.components.equippable

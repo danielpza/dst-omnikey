@@ -73,7 +73,7 @@ end
 
 ---@generic T
 ---@param prefab string
----@param fn fun(item: ds.entity): T
+---@param fn fun(item: ds.entityscript): T
 ---@return T
 local function simulate_mastersim_prefab(prefab, fn)
    local isMasterSim = GLOBAL.TheWorld.ismastersim
@@ -85,15 +85,15 @@ local function simulate_mastersim_prefab(prefab, fn)
    return result
 end
 
----@param fn fun(item: ds.entity): number
+---@param fn fun(item: ds.entityscript): number
 local function with_mastersim_prefab(fn)
-   ---@param item ds.entity
+   ---@param item ds.entityscript
    return function(item) return simulate_mastersim_prefab(item.prefab, fn) end
 end
 
----@return ds.entity[]
+---@return ds.entityscript[]
 local function get_all_items_in_player_inventory()
-   ---@type ds.entity[]
+   ---@type ds.entityscript[]
    local items = {}
    for _, item in pairs(GLOBAL.ThePlayer.replica.inventory:GetItems()) do
       items[#items + 1] = item
@@ -116,12 +116,12 @@ local function get_all_items_in_player_inventory()
    return items
 end
 
----@param items ds.entity[]
----@param cmp fun(item: ds.entity): number | nil
----@return (nil | ds.entity)
+---@param items ds.entityscript[]
+---@param cmp fun(item: ds.entityscript): number | nil
+---@return (nil | ds.entityscript)
 local function get_best_item(items, cmp) return max_by(items, with_mastersim_prefab(cmp), 0) end
 
----@param comparator fun(item: ds.entity): number|nil
+---@param comparator fun(item: ds.entityscript): number|nil
 local function equip_unquip_item(comparator)
    local all_inventory_items = get_all_items_in_player_inventory()
 
@@ -162,7 +162,7 @@ if CONFIG_BIND_KEYS then
    end
 end
 
----@param root ds.widget
+---@param root ds.widgets.widget
 local function build_action_buttons(root)
    for index, action in ipairs(EQUIP_KEYS) do
       root:AddChild(
@@ -176,7 +176,7 @@ local function build_action_buttons(root)
    end
 end
 
----@param self ds.widgets.inventorybar
+---@param self ds.widgets.inventorybar.inv
 AddClassPostConstruct("widgets/inventorybar", function(self)
    if not CONFIG_SHOW_EQUIP then return end
 
@@ -195,6 +195,7 @@ AddClassPostConstruct("widgets/inventorybar", function(self)
    inventorybar:AddChild(root)
 
    local Refresh = inventorybar.Refresh
+   ---@param self ds.widgets.inventorybar.inv
    inventorybar.Refresh = function(self)
       -- monkey patch the Refresh function to update the position when a backpack is added in integrated mode
       Refresh(self)
